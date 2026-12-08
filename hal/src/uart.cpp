@@ -12,25 +12,19 @@ void Uart0::init(GPIO_TypeDef* port, uint32_t tx_pin, uint32_t rx_pin, uint32_t 
         RCU_AHBRstCmd(RCU_AHBRst_GPIOB, ENABLE);
     }
 
-    // Тактирование UART0 от системной частоты (PLL)
-    RCU_UARTClkConfig(UART0_Num, RCU_PeriphClk_PLLClk, 0, DISABLE);
-    RCU_UARTClkCmd(UART0_Num, ENABLE);
-    RCU_UARTRstCmd(UART0_Num, ENABLE);
-
     // 2. Настройка выводов в режим альтернативной функции
     GPIO_Init_TypeDef gpio_init;
     GPIO_StructInit(&gpio_init);
     gpio_init.Pin = tx_pin | rx_pin;
     gpio_init.AltFunc = ENABLE;
+    gpio_init.Digital = ENABLE; // ОБЯЗАТЕЛЬНО: без этого пины остаются в Z-состоянии!
     gpio_init.OutMode = GPIO_OutMode_PP;
     gpio_init.DriveMode = GPIO_DriveMode_HighFast;
+    gpio_init.PullMode = GPIO_PullMode_PU; // Подтяжка к питанию (защита от помех)
     GPIO_Init(port, &gpio_init);
 
-    // Подтяжка RX к питанию, чтобы не ловить шум при отключенном кабеле
-    GPIO_PullModeConfig(port, rx_pin, GPIO_PullMode_PU);
-
-    // 3. Тактирование UART0 от OSE (раз в проекте задан -DSYSCLK_OSE)
-    RCU_UARTClkConfig(UART0_Num, RCU_PeriphClk_OSEClk, 0, DISABLE);
+    // 3. Тактирование UART0 от PLL и снятие сброса
+    RCU_UARTClkConfig(UART0_Num, RCU_PeriphClk_PLLClk, 0, DISABLE);
     RCU_UARTClkCmd(UART0_Num, ENABLE);
     RCU_UARTRstCmd(UART0_Num, ENABLE);
 
